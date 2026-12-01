@@ -1,0 +1,41 @@
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+
+const app = express();
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Import Routes
+const foodRoutes = require("./routes/foodRoutes");
+const salesRoutes = require("./routes/salesRoutes");
+const wastageRoutes = require("./routes/wastageRoutes");
+const reportRoutes = require("./routes/reportRoutes");
+
+// Connect Routes
+app.use("/api/food", foodRoutes);
+app.use("/api/sales", salesRoutes);
+app.use("/api/wastage", wastageRoutes);
+app.use("/api/reports", reportRoutes);
+
+// Home Route
+app.get("/", (req, res) => {
+    res.send("Canteen Backend Running Successfully!");
+});
+
+// Test Route
+app.get("/api/test", (req, res) => {
+    res.json({
+        message: "Engine 2 Backend API is working!"
+    });
+});
+
+// Start Server
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});
