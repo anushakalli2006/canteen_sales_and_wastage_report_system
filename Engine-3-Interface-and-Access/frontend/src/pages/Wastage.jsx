@@ -1,58 +1,100 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus, Search } from "lucide-react";
 
-function Wastage() {
-  const [records, setRecords] = useState([
-    { id: 1, item: "Idli", quantity: 5, date: "2026-12-01", reason: "Unsold food" },
-    { id: 2, item: "Masala Dosa", quantity: 2, date: "2026-12-01", reason: "Food damaged" },
-    { id: 3, item: "Veg Meals", quantity: 3, date: "2026-12-01", reason: "Over preparation" },
-  ]);
+const FOOD_API = "http://localhost:5000/api/food";
+const WASTAGE_API = "http://localhost:5000/api/wastage";
 
-  const [item, setItem] = useState("Idli");
+function Wastage() {
+  const [records, setRecords] = useState([]);
+  const [foodItems, setFoodItems] = useState([]);
+  const [foodId, setFoodId] = useState("");
   const [quantity, setQuantity] = useState("");
-  const [date, setDate] = useState("2026-12-01");
   const [reason, setReason] = useState("Unsold food");
   const [search, setSearch] = useState("");
 
-  const foodItems = [
-    "Masala Dosa",
-    "Idli",
-    "Veg Meals",
-    "Tea",
-    "Samosa"
-  ];
+  async function loadData() {
+    try {
+      const [foodResponse, wastageResponse] = await Promise.all([
+        fetch(FOOD_API),
+        fetch(WASTAGE_API)
+      ]);
 
-  function handleSubmit(e) {
+      if (!foodResponse.ok || !wastageResponse.ok) {
+        throw new Error("Unable to load data");
+      }
+
+      const foods = await foodResponse.json();
+      const wastage = await wastageResponse.json();
+
+      setFoodItems(foods);
+      setRecords(wastage);
+
+      if (foods.length > 0) {
+        setFoodId((current) =>
+          current || String(foods[0].id)
+        );
+      }
+    } catch (error) {
+      alert("Unable to load food or wastage records.");
+      console.error(error);
+    }
+  }
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  async function handleSubmit(e) {
     e.preventDefault();
 
-    if (!quantity || Number(quantity) <= 0 || !date) {
-      alert("Please enter valid wastage details.");
+    if (!foodId || !quantity || Number(quantity) <= 0 ||
+        !Number.isInteger(Number(quantity))) {
+      alert("Please select food and enter a valid whole quantity.");
       return;
     }
 
-    const newRecord = {
-      id: Date.now(),
-      item,
-      quantity: Number(quantity),
-      date,
-      reason
-    };
+    try {
+      const response = await fetch(WASTAGE_API, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          food_id: Number(foodId),
+          quantity: Number(quantity)
+        })
+      });
 
-    setRecords([...records, newRecord]);
+      const result = await response.json();
 
-    setQuantity("");
-    setReason("Unsold food");
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to record wastage");
+      }
 
-    alert("Wastage record added successfully!");
+      alert("Wastage recorded successfully!");
+
+      setQuantity("");
+      setReason("Unsold food");
+
+      await loadData();
+    } catch (error) {
+      alert(error.message);
+    }
   }
 
   const filteredRecords = records.filter((record) =>
-    record.item.toLowerCase().includes(search.toLowerCase())
+    (record.food_name || "").toLowerCase()
+      .includes(search.toLowerCase())
   );
 
   const totalWastage = records.reduce(
-    (total, record) => total + record.quantity,
+    (total, record) => total + Number(record.quantity),
+    0
+  );
+
+  const totalAmount = records.reduce(
+    (total, record) => total + Number(record.wastage_amount),
     0
   );
 
@@ -66,7 +108,6 @@ function Wastage() {
         </div>
       </div>
 
-      {/* Wastage Summary */}
       <div className="wastage-summary">
         <div className="wastage-summary-card">
           <p>Total Wastage</p>
@@ -80,11 +121,10 @@ function Wastage() {
 
         <div className="wastage-summary-card">
           <p>Food Items Wasted</p>
-          <h2>{new Set(records.map((record) => record.item)).size}</h2>
+          <h2>{new Set(records.map((record) => record.food_id)).size}</h2>
         </div>
       </div>
 
-      {/* Add Wastage Form */}
       <div className="wastage-form-card">
         <h3>Record New Wastage</h3>
 
@@ -94,12 +134,13 @@ function Wastage() {
             <div className="form-group">
               <label>Select Food Item</label>
               <select
-                value={item}
-                onChange={(e) => setItem(e.target.value)}
+                value={foodId}
+                onChange={(e) => setFoodId(e.target.value)}
+                required
               >
-                {foodItems.map((food, index) => (
-                  <option key={index} value={food}>
-                    {food}
+                {foodItems.map((food) => (
+                  <option key={food.id} value={food.id}>
+                    {food.name}
                   </option>
                 ))}
               </select>
@@ -109,20 +150,21 @@ function Wastage() {
               <label>Wasted Quantity (kg)</label>
               <input
                 type="number"
-                min="0.01"
-                step="0.01"
+                min="1"
+                step="1"
                 placeholder="Enter wasted quantity"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
+                required
               />
             </div>
 
             <div className="form-group">
               <label>Wastage Date</label>
               <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+                type="text"
+                value="Automatically recorded"
+                readOnly
               />
             </div>
 
@@ -149,7 +191,6 @@ function Wastage() {
         </form>
       </div>
 
-      {/* Wastage Records */}
       <div className="wastage-table-card">
 
         <div className="wastage-table-heading">
@@ -174,7 +215,7 @@ function Wastage() {
                 <th>Food Item</th>
                 <th>Wasted Quantity</th>
                 <th>Date</th>
-                <th>Reason</th>
+                <th>Wastage Amount</th>
               </tr>
             </thead>
 
@@ -183,10 +224,12 @@ function Wastage() {
                 filteredRecords.map((record, index) => (
                   <tr key={record.id}>
                     <td>{index + 1}</td>
-                    <td>{record.item}</td>
+                    <td>{record.food_name}</td>
                     <td>{record.quantity} kg</td>
-                    <td>{record.date}</td>
-                    <td>{record.reason}</td>
+                    <td>
+                      {new Date(record.wastage_date).toLocaleDateString("en-IN")}
+                    </td>
+                    <td>₹{Number(record.wastage_amount).toFixed(2)}</td>
                   </tr>
                 ))
               ) : (

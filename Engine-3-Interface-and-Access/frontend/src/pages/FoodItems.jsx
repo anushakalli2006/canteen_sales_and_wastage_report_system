@@ -24,7 +24,7 @@ function FoodItems() {
       if (!response.ok) throw new Error("Unable to load food items");
 
       const data = await response.json();
-      setItems(data);
+      setItems(Array.isArray(data) ? data : []);
     } catch (error) {
       alert(error.message);
     }
@@ -74,7 +74,7 @@ function FoodItems() {
     }
 
     const foodData = {
-      name: formData.name,
+      name: formData.name.trim(),
       price: Number(formData.price),
       available_quantity: Number(formData.quantity),
     };
@@ -97,7 +97,7 @@ function FoodItems() {
         throw new Error(result.message || "Unable to save food item");
       }
 
-      alert(result.message || "Food item saved successfully");
+      alert(result.message || (editId !== null ? "Food item updated!" : "Food item added!"));
 
       resetForm();
       fetchItems();

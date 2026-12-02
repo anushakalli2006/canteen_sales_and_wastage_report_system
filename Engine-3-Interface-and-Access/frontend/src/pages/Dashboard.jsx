@@ -1,4 +1,6 @@
 
+import { useState, useEffect } from "react";
+
 import {
   IndianRupee,
   Trash2,
@@ -16,60 +18,154 @@ import {
   ResponsiveContainer
 } from "recharts";
 
-const salesData = [
-  { day: "Mon", sales: 2500 },
-  { day: "Tue", sales: 3200 },
-  { day: "Wed", sales: 2800 },
-  { day: "Thu", sales: 4000 },
-  { day: "Fri", sales: 3500 },
-  { day: "Sat", sales: 4800 },
-  { day: "Sun", sales: 4200 }
-];
+const getDateKey = (value) => {
+  if (!value) return "";
 
-const wastageData = [
-  { day: "Mon", wastage: 5 },
-  { day: "Tue", wastage: 8 },
-  { day: "Wed", wastage: 4 },
-  { day: "Thu", wastage: 7 },
-  { day: "Fri", wastage: 6 },
-  { day: "Sat", wastage: 9 },
-  { day: "Sun", wastage: 3 }
-];
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+    return value.substring(0, 10);
+  }
 
-const recentSales = [
-  { id: 1, item: "Masala Dosa", quantity: 10, amount: 800, date: "01 Dec 2026" },
-  { id: 2, item: "Idli", quantity: 15, amount: 450, date: "01 Dec 2026" },
-  { id: 3, item: "Veg Meals", quantity: 8, amount: 960, date: "01 Dec 2026" },
-  { id: 4, item: "Tea", quantity: 20, amount: 400, date: "01 Dec 2026" }
-];
+  const date = new Date(value);
+
+  if (isNaN(date.getTime())) return "";
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
 
 function Dashboard() {
+  const [sales, setSales] = useState([]);
+  const [wastage, setWastage] = useState([]);
+  const [foods, setFoods] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const [salesRes, wastageRes, foodRes] = await Promise.all([
+          fetch("http://localhost:5000/api/sales"),
+          fetch("http://localhost:5000/api/wastage"),
+          fetch("http://localhost:5000/api/food")
+        ]);
+
+        if (!salesRes.ok || !wastageRes.ok || !foodRes.ok) {
+          throw new Error("Unable to load dashboard data");
+        }
+
+        const salesData = await salesRes.json();
+        const wastageData = await wastageRes.json();
+        const foodData = await foodRes.json();
+
+        setSales(salesData);
+        setWastage(wastageData);
+        setFoods(foodData);
+
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  const totalSales = sales.reduce(
+    (sum, sale) => sum + Number(sale.total_amount || 0),
+    0
+  );
+
+  const totalWastage = wastage.reduce(
+    (sum, item) => sum + Number(item.quantity || 0),
+    0
+  );
+
+  const totalItemsSold = sales.reduce(
+    (sum, sale) => sum + Number(sale.quantity || 0),
+    0
+  );
+
   const summaryCards = [
     {
       title: "Total Sales",
-      value: "₹25,000",
+      value: `₹${totalSales.toLocaleString("en-IN")}`,
       icon: IndianRupee,
       color: "blue"
     },
     {
       title: "Total Wastage",
-      value: "42 kg",
+      value: `${totalWastage} kg`,
       icon: Trash2,
       color: "red"
     },
     {
       title: "Food Items",
-      value: "18",
+      value: foods.length,
       icon: Utensils,
       color: "green"
     },
     {
       title: "Items Sold",
-      value: "320",
+      value: totalItemsSold,
       icon: ShoppingBag,
       color: "orange"
     }
   ];
+
+  // Last 7 days
+  const last7Days = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - i);
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    last7Days.push({
+      key: `${year}-${month}-${day}`,
+      label: date.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short"
+      })
+    });
+  }
+
+  // Sales chart data
+  const salesData = last7Days.map((date) => {
+    const dailySales = sales
+      .filter((sale) => getDateKey(sale.sale_date) === date.key)
+      .reduce(
+        (sum, sale) => sum + Number(sale.total_amount || 0),
+        0
+      );
+
+    return {
+      day: date.label,
+      sales: dailySales
+    };
+  });
+
+  // Wastage chart data
+  const wastageData = last7Days.map((date) => {
+    const dailyWastage = wastage
+      .filter((item) => getDateKey(item.wastage_date) === date.key)
+      .reduce(
+        (sum, item) => sum + Number(item.quantity || 0),
+        0
+      );
+
+    return {
+      day: date.label,
+      wastage: dailyWastage
+    };
+  });
 
   return (
     <div className="dashboard">
@@ -79,92 +175,169 @@ function Dashboard() {
           <h1>Dashboard</h1>
           <p>Welcome back! Here's your canteen overview.</p>
         </div>
-        <span className="dashboard-date">01 December 2026</span>
+
+        <span className="dashboard-date">
+          {new Date().toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "long",
+            year: "numeric"
+          })}
+        </span>
       </div>
 
-      {/* Summary Cards */}
-      <div className="summary-grid">
-        {summaryCards.map((card, index) => {
-          const Icon = card.icon;
+      {loading && <p>Loading dashboard data...</p>}
 
-          return (
-            <div className="summary-card" key={index}>
-              <div className={`summary-icon ${card.color}`}>
-                <Icon size={25} />
-              </div>
+      {error && (
+        <p style={{ color: "red" }}>{error}</p>
+      )}
 
-              <div>
-                <p>{card.title}</p>
-                <h2>{card.value}</h2>
-              </div>
+      {!loading && !error && (
+        <>
+          {/* Summary Cards */}
+          <div className="summary-grid">
+            {summaryCards.map((card, index) => {
+              const Icon = card.icon;
+
+              return (
+                <div className="summary-card" key={index}>
+                  <div className={`summary-icon ${card.color}`}>
+                    <Icon size={25} />
+                  </div>
+
+                  <div>
+                    <p>{card.title}</p>
+                    <h2>{card.value}</h2>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Charts */}
+          <div className="charts-grid">
+
+            <div className="chart-card">
+              <h3>Weekly Sales</h3>
+              <p className="chart-description">
+                Daily sales for the last 7 days
+              </p>
+
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart
+                  data={salesData}
+                  margin={{ top: 10, right: 15, left: 5, bottom: 5 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                  />
+
+                  <XAxis
+                    dataKey="day"
+                    interval={0}
+                    tick={{ fontSize: 12 }}
+                  />
+
+                  <YAxis allowDecimals={false} />
+
+                  <Tooltip
+                    formatter={(value) => [
+                      `₹${Number(value).toLocaleString("en-IN")}`,
+                      "Sales"
+                    ]}
+                  />
+
+                  <Bar
+                    dataKey="sales"
+                    fill="#2563eb"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={45}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-          );
-        })}
-      </div>
 
-      {/* Charts */}
-      <div className="charts-grid">
+            <div className="chart-card">
+              <h3>Weekly Food Wastage</h3>
+              <p className="chart-description">
+                Daily wastage for the last 7 days
+              </p>
 
-        <div className="chart-card">
-          <h3>Weekly Sales</h3>
-          <p className="chart-description">Daily sales overview</p>
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart
+                  data={wastageData}
+                  margin={{ top: 10, right: 15, left: 5, bottom: 5 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                  />
 
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={salesData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="day" />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey="sales" fill="#2563eb" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+                  <XAxis
+                    dataKey="day"
+                    interval={0}
+                    tick={{ fontSize: 12 }}
+                  />
 
-        <div className="chart-card">
-          <h3>Weekly Food Wastage</h3>
-          <p className="chart-description">Daily wastage in kilograms</p>
+                  <YAxis allowDecimals={false} />
 
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={wastageData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="day" />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey="wastage" fill="#ef4444" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+                  <Tooltip
+                    formatter={(value) => [
+                      `${value} kg`,
+                      "Wastage"
+                    ]}
+                  />
 
-      </div>
+                  <Bar
+                    dataKey="wastage"
+                    fill="#ef4444"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={45}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
 
-      {/* Recent Sales Table */}
-      <div className="recent-sales">
-        <h3>Recent Sales</h3>
+          </div>
 
-        <div className="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Food Item</th>
-                <th>Quantity Sold</th>
-                <th>Amount</th>
-                <th>Date</th>
-              </tr>
-            </thead>
+          {/* Recent Sales */}
+          <div className="recent-sales">
+            <h3>Recent Sales</h3>
 
-            <tbody>
-              {recentSales.map((sale) => (
-                <tr key={sale.id}>
-                  <td>{sale.item}</td>
-                  <td>{sale.quantity}</td>
-                  <td>₹{sale.amount}</td>
-                  <td>{sale.date}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            <div className="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Food Item</th>
+                    <th>Quantity Sold</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {sales.slice(0, 5).map((sale) => (
+                    <tr key={sale.id}>
+                      <td>{sale.food_name}</td>
+                      <td>{sale.quantity}</td>
+                      <td>
+                        ₹{Number(sale.total_amount).toFixed(2)}
+                      </td>
+                      <td>{getDateKey(sale.sale_date)}</td>
+                    </tr>
+                  ))}
+
+                  {sales.length === 0 && (
+                    <tr>
+                      <td colSpan="4">No sales recorded yet.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
 
     </div>
   );

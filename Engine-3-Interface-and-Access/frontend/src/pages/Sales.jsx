@@ -1,69 +1,108 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus, Search } from "lucide-react";
 
-function Sales() {
-  const [sales, setSales] = useState([
-    { id: 1, item: "Masala Dosa", quantity: 10, price: 80, date: "2026-12-01" },
-    { id: 2, item: "Idli", quantity: 15, price: 30, date: "2026-12-01" },
-    { id: 3, item: "Veg Meals", quantity: 8, price: 120, date: "2026-12-01" },
-  ]);
+const FOOD_API = "http://localhost:5000/api/food";
+const SALES_API = "http://localhost:5000/api/sales";
 
-  const [item, setItem] = useState("Masala Dosa");
+function Sales() {
+  const [sales, setSales] = useState([]);
+  const [foodItems, setFoodItems] = useState([]);
+  const [foodId, setFoodId] = useState("");
   const [quantity, setQuantity] = useState("");
-  const [price, setPrice] = useState("");
-  const [date, setDate] = useState("2026-12-01");
   const [search, setSearch] = useState("");
 
-  const foodItems = [
-    "Masala Dosa",
-    "Idli",
-    "Veg Meals",
-    "Tea",
-    "Samosa"
-  ];
+  const fetchFoodItems = async () => {
+    try {
+      const response = await fetch(FOOD_API);
+      if (!response.ok) throw new Error("Unable to load food items");
 
-  function handleSubmit(e) {
+      const data = await response.json();
+      setFoodItems(data);
+
+      if (data.length > 0) {
+        setFoodId(String(data[0].id));
+      }
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  const fetchSales = async () => {
+    try {
+      const response = await fetch(SALES_API);
+      if (!response.ok) throw new Error("Unable to load sales");
+
+      const data = await response.json();
+      setSales(data);
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  useEffect(() => {
+    fetchFoodItems();
+    fetchSales();
+  }, []);
+
+  const selectedFood = foodItems.find(
+    (food) => String(food.id) === String(foodId)
+  );
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!quantity || !price || Number(quantity) <= 0 || Number(price) <= 0 || !date) {
+    if (!foodId || !quantity || Number(quantity) <= 0) {
       alert("Please enter valid sales details.");
       return;
     }
 
-    const newSale = {
-      id: Date.now(),
-      item,
-      quantity: Number(quantity),
-      price: Number(price),
-      date
-    };
+    try {
+      const response = await fetch(SALES_API, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          food_id: Number(foodId),
+          quantity: Number(quantity),
+        }),
+      });
 
-    setSales([...sales, newSale]);
+      const result = await response.json();
 
-    setQuantity("");
-    setPrice("");
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to record sale");
+      }
 
-    alert("Sale recorded successfully!");
-  }
+      alert(
+        `Sale recorded successfully! Total: ₹${result.total_amount}`
+      );
+
+      setQuantity("");
+      await fetchSales();
+      await fetchFoodItems();
+    } catch (error) {
+      alert(error.message);
+    }
+  };
 
   const filteredSales = sales.filter((sale) =>
-    sale.item.toLowerCase().includes(search.toLowerCase())
+    sale.food_name.toLowerCase().includes(search.toLowerCase())
   );
 
   const totalSales = sales.reduce(
-    (total, sale) => total + sale.quantity * sale.price,
+    (total, sale) => total + Number(sale.total_amount),
     0
   );
 
   const totalQuantity = sales.reduce(
-    (total, sale) => total + sale.quantity,
+    (total, sale) => total + Number(sale.quantity),
     0
   );
 
   return (
     <div className="sales-page">
-
       <div className="sales-heading">
         <div>
           <h1>Sales Management</h1>
@@ -71,7 +110,6 @@ function Sales() {
         </div>
       </div>
 
-      {/* Sales Summary */}
       <div className="sales-summary">
         <div className="sales-summary-card">
           <p>Total Sales Amount</p>
@@ -89,22 +127,25 @@ function Sales() {
         </div>
       </div>
 
-      {/* Add Sales Form */}
       <div className="sales-form-card">
         <h3>Record New Sale</h3>
 
         <form onSubmit={handleSubmit}>
           <div className="sales-form-grid">
-
             <div className="form-group">
               <label>Select Food Item</label>
               <select
-                value={item}
-                onChange={(e) => setItem(e.target.value)}
+                value={foodId}
+                onChange={(e) => setFoodId(e.target.value)}
+                required
               >
-                {foodItems.map((food, index) => (
-                  <option key={index} value={food}>
-                    {food}
+                {foodItems.length === 0 && (
+                  <option value="">No food items available</option>
+                )}
+
+                {foodItems.map((food) => (
+                  <option key={food.id} value={food.id}>
+                    {food.name} (Stock: {food.available_quantity})
                   </option>
                 ))}
               </select>
@@ -115,45 +156,45 @@ function Sales() {
               <input
                 type="number"
                 min="1"
+                max={selectedFood?.available_quantity}
                 placeholder="Enter quantity"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
+                required
               />
             </div>
 
             <div className="form-group">
               <label>Selling Price Per Item (₹)</label>
               <input
-                type="number"
-                min="0.01"
-                step="0.01"
-                placeholder="Enter selling price"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
+                type="text"
+                value={selectedFood ? `₹${selectedFood.price}` : ""}
+                readOnly
               />
             </div>
 
             <div className="form-group">
               <label>Sale Date</label>
               <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+                type="text"
+                value="Automatically recorded"
+                readOnly
               />
             </div>
-
           </div>
 
-          <button type="submit" className="record-sale-btn">
+          <button
+            type="submit"
+            className="record-sale-btn"
+            disabled={!foodItems.length}
+          >
             <Plus size={18} />
             Record Sale
           </button>
         </form>
       </div>
 
-      {/* Sales Records */}
       <div className="sales-table-card">
-
         <div className="sales-table-heading">
           <h3>Sales Records</h3>
 
@@ -186,11 +227,20 @@ function Sales() {
                 filteredSales.map((sale, index) => (
                   <tr key={sale.id}>
                     <td>{index + 1}</td>
-                    <td>{sale.item}</td>
+                    <td>{sale.food_name}</td>
                     <td>{sale.quantity}</td>
-                    <td>₹{sale.price}</td>
-                    <td>₹{(sale.quantity * sale.price).toLocaleString("en-IN")}</td>
-                    <td>{sale.date}</td>
+                    <td>
+                      ₹{(
+                        Number(sale.total_amount) /
+                        Number(sale.quantity)
+                      ).toFixed(2)}
+                    </td>
+                    <td>
+                      ₹{Number(sale.total_amount).toLocaleString("en-IN")}
+                    </td>
+                    <td>
+                      {new Date(sale.sale_date).toLocaleDateString("en-IN")}
+                    </td>
                   </tr>
                 ))
               ) : (
@@ -203,9 +253,7 @@ function Sales() {
             </tbody>
           </table>
         </div>
-
       </div>
-
     </div>
   );
 }

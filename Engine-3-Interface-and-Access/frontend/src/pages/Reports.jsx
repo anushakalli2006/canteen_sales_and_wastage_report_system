@@ -1,53 +1,45 @@
 
-import { useState } from "react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
-} from "recharts";
+import { useState, useEffect } from "react";
+
+const REPORT_API = "http://localhost:5000/api/reports";
 
 function Reports() {
-  const [period, setPeriod] = useState("Daily");
+  const [period, setPeriod] = useState("daily");
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const reportData = {
-    Daily: [
-      { name: "Masala Dosa", sales: 800, wastage: 2 },
-      { name: "Idli", sales: 450, wastage: 5 },
-      { name: "Veg Meals", sales: 960, wastage: 3 },
-      { name: "Tea", sales: 400, wastage: 1 },
-      { name: "Samosa", sales: 300, wastage: 2 }
-    ],
-    Weekly: [
-      { name: "Masala Dosa", sales: 4500, wastage: 8 },
-      { name: "Idli", sales: 3200, wastage: 12 },
-      { name: "Veg Meals", sales: 6000, wastage: 7 },
-      { name: "Tea", sales: 2100, wastage: 5 },
-      { name: "Samosa", sales: 1800, wastage: 6 }
-    ],
-    Monthly: [
-      { name: "Masala Dosa", sales: 18000, wastage: 25 },
-      { name: "Idli", sales: 12000, wastage: 35 },
-      { name: "Veg Meals", sales: 24000, wastage: 20 },
-      { name: "Tea", sales: 9000, wastage: 15 },
-      { name: "Samosa", sales: 7500, wastage: 18 }
-    ]
-  };
+  useEffect(() => {
+    async function loadReports() {
+      setLoading(true);
+      setError("");
 
-  const currentData = reportData[period];
+      try {
+        const response = await fetch(`${REPORT_API}/${period}`);
 
-  const totalSales = currentData.reduce(
-    (total, item) => total + item.sales, 0
+        if (!response.ok) {
+          throw new Error("Unable to load report");
+        }
+
+        const data = await response.json();
+        setReports(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadReports();
+  }, [period]);
+
+  const totalSales = reports.reduce(
+    (sum, item) => sum + Number(item.total_sales || 0), 0
   );
 
-  const totalWastage = currentData.reduce(
-    (total, item) => total + item.wastage, 0
+  const totalWastage = reports.reduce(
+    (sum, item) => sum + Number(item.total_wastage || 0), 0
   );
-
-  const totalItems = currentData.length;
 
   return (
     <div className="reports-page">
@@ -63,90 +55,72 @@ function Reports() {
           value={period}
           onChange={(e) => setPeriod(e.target.value)}
         >
-          <option value="Daily">Daily Report</option>
-          <option value="Weekly">Weekly Report</option>
-          <option value="Monthly">Monthly Report</option>
+          <option value="daily">Daily Report</option>
+          <option value="weekly">Weekly Report</option>
+          <option value="monthly">Monthly Report</option>
         </select>
       </div>
 
-      {/* Report Summary */}
-      <div className="reports-summary">
+      {loading ? (
+        <p>Loading reports...</p>
+      ) : error ? (
+        <p>{error}</p>
+      ) : (
+        <>
+          <div className="reports-summary">
 
-        <div className="report-card">
-          <p>Total Sales</p>
-          <h2>₹{totalSales.toLocaleString("en-IN")}</h2>
-        </div>
+            <div className="report-card">
+              <p>Total Sales</p>
+              <h2>₹{totalSales.toLocaleString("en-IN")}</h2>
+            </div>
 
-        <div className="report-card">
-          <p>Total Wastage</p>
-          <h2>{totalWastage} kg</h2>
-        </div>
+            <div className="report-card">
+              <p>Total Wastage Amount</p>
+              <h2>₹{totalWastage.toLocaleString("en-IN")}</h2>
+            </div>
 
-        <div className="report-card">
-          <p>Food Items</p>
-          <h2>{totalItems}</h2>
-        </div>
+            <div className="report-card">
+              <p>Report Records</p>
+              <h2>{reports.length}</h2>
+            </div>
 
-      </div>
+          </div>
 
-      {/* Sales Chart */}
-      <div className="report-chart-card">
-        <h3>{period} Item-wise Sales Report</h3>
-        <p>Sales amount for each food item</p>
+          <div className="report-table-card">
+            <h3>{period.charAt(0).toUpperCase() + period.slice(1)} Report Details</h3>
 
-        <ResponsiveContainer width="100%" height={320}>
-          <BarChart data={currentData}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="name" />
-            <YAxis />
-            <Tooltip />
-            <Bar dataKey="sales" fill="#2563eb" radius={[6, 6, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+            <div className="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Report Period</th>
+                    <th>Total Sales</th>
+                    <th>Total Wastage Amount</th>
+                  </tr>
+                </thead>
 
-      {/* Wastage Chart */}
-      <div className="report-chart-card">
-        <h3>{period} Item-wise Wastage Report</h3>
-        <p>Wastage quantity for each food item</p>
-
-        <ResponsiveContainer width="100%" height={320}>
-          <BarChart data={currentData}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="name" />
-            <YAxis />
-            <Tooltip />
-            <Bar dataKey="wastage" fill="#ef4444" radius={[6, 6, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Item-wise Report Table */}
-      <div className="report-table-card">
-        <h3>Item-wise Report Details</h3>
-
-        <div className="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Food Item</th>
-                <th>Sales Amount</th>
-                <th>Wastage Quantity</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {currentData.map((item, index) => (
-                <tr key={index}>
-                  <td>{item.name}</td>
-                  <td>₹{item.sales.toLocaleString("en-IN")}</td>
-                  <td>{item.wastage} kg</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                <tbody>
+                  {reports.length > 0 ? (
+                    reports.map((item, index) => (
+                      <tr key={index}>
+                        <td>{item.report_period}</td>
+                        <td>₹{Number(item.total_sales).toLocaleString("en-IN")}</td>
+                        <td>₹{Number(item.total_wastage).toLocaleString("en-IN")}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="3" className="no-data">
+                        No report records found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
 
     </div>
   );
