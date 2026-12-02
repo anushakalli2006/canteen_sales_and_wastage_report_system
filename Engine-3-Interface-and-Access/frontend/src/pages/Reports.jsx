@@ -1,7 +1,8 @@
 
 import { useState, useEffect } from "react";
 
-const REPORT_API = "http://localhost:5000/api/reports";
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const REPORT_API = `${API_BASE}/api/reports`;
 
 function Reports() {
   const [period, setPeriod] = useState("daily");
@@ -34,16 +35,17 @@ function Reports() {
   }, [period]);
 
   const totalSales = reports.reduce(
-    (sum, item) => sum + Number(item.total_sales || 0), 0
+    (sum, item) => sum + Number(item.total_sales || 0),
+    0
   );
 
   const totalWastage = reports.reduce(
-    (sum, item) => sum + Number(item.total_wastage || 0), 0
+    (sum, item) => sum + Number(item.total_wastage || 0),
+    0
   );
 
   return (
     <div className="reports-page">
-
       <div className="reports-heading">
         <div>
           <h1>Reports</h1>
@@ -68,7 +70,6 @@ function Reports() {
       ) : (
         <>
           <div className="reports-summary">
-
             <div className="report-card">
               <p>Total Sales</p>
               <h2>₹{totalSales.toLocaleString("en-IN")}</h2>
@@ -83,11 +84,12 @@ function Reports() {
               <p>Report Records</p>
               <h2>{reports.length}</h2>
             </div>
-
           </div>
 
           <div className="report-table-card">
-            <h3>{period.charAt(0).toUpperCase() + period.slice(1)} Report Details</h3>
+            <h3>
+              {period.charAt(0).toUpperCase() + period.slice(1)} Report Details
+            </h3>
 
             <div className="table-container">
               <table>
@@ -104,8 +106,12 @@ function Reports() {
                     reports.map((item, index) => (
                       <tr key={index}>
                         <td>{item.report_period}</td>
-                        <td>₹{Number(item.total_sales).toLocaleString("en-IN")}</td>
-                        <td>₹{Number(item.total_wastage).toLocaleString("en-IN")}</td>
+                        <td>
+                          ₹{Number(item.total_sales).toLocaleString("en-IN")}
+                        </td>
+                        <td>
+                          ₹{Number(item.total_wastage).toLocaleString("en-IN")}
+                        </td>
                       </tr>
                     ))
                   ) : (
@@ -121,7 +127,6 @@ function Reports() {
           </div>
         </>
       )}
-
     </div>
   );
 }

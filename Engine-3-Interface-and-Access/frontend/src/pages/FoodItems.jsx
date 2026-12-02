@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { Plus, Search, Pencil, Trash2, X } from "lucide-react";
 
-const API = "http://localhost:5000/api/food";
+const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/food`;
 
 function FoodItems() {
   const [items, setItems] = useState([]);
@@ -97,7 +97,12 @@ function FoodItems() {
         throw new Error(result.message || "Unable to save food item");
       }
 
-      alert(result.message || (editId !== null ? "Food item updated!" : "Food item added!"));
+      alert(
+        result.message ||
+          (editId !== null
+            ? "Food item updated!"
+            : "Food item added!")
+      );
 
       resetForm();
       fetchItems();
@@ -129,7 +134,9 @@ function FoodItems() {
         const result = await response.json();
 
         if (!response.ok) {
-          throw new Error(result.message || "Unable to delete food item");
+          throw new Error(
+            result.message || "Unable to delete food item"
+          );
         }
 
         alert(result.message || "Food item deleted successfully");
@@ -152,7 +159,10 @@ function FoodItems() {
           <p>Manage your canteen food items and prices</p>
         </div>
 
-        <button className="food-add-btn" onClick={() => setShowForm(true)}>
+        <button
+          className="food-add-btn"
+          onClick={() => setShowForm(true)}
+        >
           <Plus size={18} /> Add Food Item
         </button>
       </div>
@@ -164,14 +174,17 @@ function FoodItems() {
         </div>
 
         <div className="food-summary-card">
-          <h3>{items.filter((item) => item.available_quantity > 0).length}</h3>
+          <h3>
+            {items.filter((item) => item.available_quantity > 0).length}
+          </h3>
           <p>Available Items</p>
         </div>
 
         <div className="food-summary-card">
           <h3>
             {items.reduce(
-              (total, item) => total + Number(item.available_quantity),
+              (total, item) =>
+                total + Number(item.available_quantity),
               0
             )}
           </h3>
@@ -182,7 +195,9 @@ function FoodItems() {
       {showForm && (
         <div className="food-form-card">
           <div className="food-form-header">
-            <h3>{editId !== null ? "Edit Food Item" : "Add New Food Item"}</h3>
+            <h3>
+              {editId !== null ? "Edit Food Item" : "Add New Food Item"}
+            </h3>
 
             <button className="food-close-btn" onClick={resetForm}>
               <X size={20} />
@@ -292,7 +307,9 @@ function FoodItems() {
               {filteredItems.length > 0 ? (
                 filteredItems.map((item) => (
                   <tr key={item.id}>
-                    <td><strong>{item.name}</strong></td>
+                    <td>
+                      <strong>{item.name}</strong>
+                    </td>
                     <td>{item.category || "—"}</td>
                     <td>₹{item.price}</td>
                     <td>{item.available_quantity}</td>

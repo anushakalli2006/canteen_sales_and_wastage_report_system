@@ -18,6 +18,12 @@ import {
   ResponsiveContainer
 } from "recharts";
 
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+const SALES_API = `${API_BASE}/api/sales`;
+const WASTAGE_API = `${API_BASE}/api/wastage`;
+const FOOD_API = `${API_BASE}/api/food`;
+
 const getDateKey = (value) => {
   if (!value) return "";
 
@@ -47,9 +53,9 @@ function Dashboard() {
     const fetchDashboardData = async () => {
       try {
         const [salesRes, wastageRes, foodRes] = await Promise.all([
-          fetch("http://localhost:5000/api/sales"),
-          fetch("http://localhost:5000/api/wastage"),
-          fetch("http://localhost:5000/api/food")
+          fetch(SALES_API),
+          fetch(WASTAGE_API),
+          fetch(FOOD_API)
         ]);
 
         if (!salesRes.ok || !wastageRes.ok || !foodRes.ok) {

@@ -2,8 +2,10 @@
 import { useState, useEffect } from "react";
 import { Plus, Search } from "lucide-react";
 
-const FOOD_API = "http://localhost:5000/api/food";
-const WASTAGE_API = "http://localhost:5000/api/wastage";
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+const FOOD_API = `${API_BASE}/api/food`;
+const WASTAGE_API = `${API_BASE}/api/wastage`;
 
 function Wastage() {
   const [records, setRecords] = useState([]);
@@ -17,7 +19,7 @@ function Wastage() {
     try {
       const [foodResponse, wastageResponse] = await Promise.all([
         fetch(FOOD_API),
-        fetch(WASTAGE_API)
+        fetch(WASTAGE_API),
       ]);
 
       if (!foodResponse.ok || !wastageResponse.ok) {
@@ -31,9 +33,7 @@ function Wastage() {
       setRecords(wastage);
 
       if (foods.length > 0) {
-        setFoodId((current) =>
-          current || String(foods[0].id)
-        );
+        setFoodId((current) => current || String(foods[0].id));
       }
     } catch (error) {
       alert("Unable to load food or wastage records.");
@@ -48,8 +48,12 @@ function Wastage() {
   async function handleSubmit(e) {
     e.preventDefault();
 
-    if (!foodId || !quantity || Number(quantity) <= 0 ||
-        !Number.isInteger(Number(quantity))) {
+    if (
+      !foodId ||
+      !quantity ||
+      Number(quantity) <= 0 ||
+      !Number.isInteger(Number(quantity))
+    ) {
       alert("Please select food and enter a valid whole quantity.");
       return;
     }
@@ -58,12 +62,12 @@ function Wastage() {
       const response = await fetch(WASTAGE_API, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           food_id: Number(foodId),
-          quantity: Number(quantity)
-        })
+          quantity: Number(quantity),
+        }),
       });
 
       const result = await response.json();
@@ -84,7 +88,8 @@ function Wastage() {
   }
 
   const filteredRecords = records.filter((record) =>
-    (record.food_name || "").toLowerCase()
+    (record.food_name || "")
+      .toLowerCase()
       .includes(search.toLowerCase())
   );
 
@@ -100,7 +105,6 @@ function Wastage() {
 
   return (
     <div className="wastage-page">
-
       <div className="wastage-heading">
         <div>
           <h1>Wastage Management</h1>
@@ -130,7 +134,6 @@ function Wastage() {
 
         <form onSubmit={handleSubmit}>
           <div className="wastage-form-grid">
-
             <div className="form-group">
               <label>Select Food Item</label>
               <select
@@ -181,10 +184,13 @@ function Wastage() {
                 <option>Other</option>
               </select>
             </div>
-
           </div>
 
-          <button type="submit" className="record-wastage-btn">
+          <button
+            type="submit"
+            className="record-wastage-btn"
+            disabled={!foodItems.length}
+          >
             <Plus size={18} />
             Record Wastage
           </button>
@@ -192,7 +198,6 @@ function Wastage() {
       </div>
 
       <div className="wastage-table-card">
-
         <div className="wastage-table-heading">
           <h3>Wastage Records</h3>
 
@@ -229,7 +234,9 @@ function Wastage() {
                     <td>
                       {new Date(record.wastage_date).toLocaleDateString("en-IN")}
                     </td>
-                    <td>₹{Number(record.wastage_amount).toFixed(2)}</td>
+                    <td>
+                      ₹{Number(record.wastage_amount).toFixed(2)}
+                    </td>
                   </tr>
                 ))
               ) : (
@@ -242,9 +249,7 @@ function Wastage() {
             </tbody>
           </table>
         </div>
-
       </div>
-
     </div>
   );
 }

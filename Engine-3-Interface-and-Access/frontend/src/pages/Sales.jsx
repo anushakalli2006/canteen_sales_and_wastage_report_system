@@ -2,8 +2,10 @@
 import { useState, useEffect } from "react";
 import { Plus, Search } from "lucide-react";
 
-const FOOD_API = "http://localhost:5000/api/food";
-const SALES_API = "http://localhost:5000/api/sales";
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+const FOOD_API = `${API_BASE}/api/food`;
+const SALES_API = `${API_BASE}/api/sales`;
 
 function Sales() {
   const [sales, setSales] = useState([]);
