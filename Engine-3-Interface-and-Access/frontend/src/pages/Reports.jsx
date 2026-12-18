@@ -1,38 +1,64 @@
+import { useState, useEffect, useCallback } from "react";
+import { Download, Printer, X } from "lucide-react";
 
-import { useState, useEffect } from "react";
+import { API_BASE, authFetch } from "../utils/api";
+import Pagination from "../components/Pagination";
+import { ErrorRetryBanner } from "../components/Toast";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const REPORT_API = `${API_BASE}/api/reports`;
 
 function Reports() {
   const [period, setPeriod] = useState("daily");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [dateError, setDateError] = useState("");
+
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    async function loadReports() {
-      setLoading(true);
-      setError("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
-      try {
-        const response = await fetch(`${REPORT_API}/${period}`);
-
-        if (!response.ok) {
-          throw new Error("Unable to load report");
-        }
-
-        const data = await response.json();
-        setReports(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
+  const loadReports = useCallback(async () => {
+    if (startDate && endDate && startDate > endDate) {
+      setDateError("Start date cannot be after End date.");
+      return;
     }
 
+    setDateError("");
+    setLoading(true);
+    setError("");
+
+    try {
+      const params = new URLSearchParams();
+      if (startDate) params.set("startDate", startDate);
+      if (endDate) params.set("endDate", endDate);
+      const queryString = params.toString() ? `?${params.toString()}` : "";
+
+      const response = await authFetch(`${REPORT_API}/${period}${queryString}`);
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to load report");
+      }
+
+      setReports(Array.isArray(data) ? data : []);
+      setCurrentPage(1);
+    } catch (err) {
+      setError(
+        err.message === "Failed to fetch"
+          ? "Unable to connect to the backend server. Please check if the server is running."
+          : err.message
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [period, startDate, endDate]);
+
+  useEffect(() => {
     loadReports();
-  }, [period]);
+  }, [loadReports]);
 
   const totalSales = reports.reduce(
     (sum, item) => sum + Number(item.total_sales || 0),
@@ -44,6 +70,42 @@ function Reports() {
     0
   );
 
+  const totalPages = Math.max(1, Math.ceil(reports.length / rowsPerPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedReports = reports.slice(
+    (safePage - 1) * rowsPerPage,
+    safePage * rowsPerPage
+  );
+
+  const handleExportCSV = () => {
+    const header = ["Report Period", "Total Sales (INR)", "Total Wastage Amount (INR)"];
+    const rows = reports.map((item) => [
+      `"${String(item.report_period).replace(/"/g, '""')}"`,
+      Number(item.total_sales || 0).toFixed(2),
+      Number(item.total_wastage || 0).toFixed(2),
+    ]);
+    rows.push([
+      '"TOTAL"',
+      totalSales.toFixed(2),
+      totalWastage.toFixed(2),
+    ]);
+
+    const csvContent = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `canteen-${period}-report.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handlePrintPDF = () => {
+    window.print();
+  };
+
   return (
     <div className="reports-page">
       <div className="reports-heading">
@@ -52,21 +114,92 @@ function Reports() {
           <p>View and analyze canteen sales and food wastage reports.</p>
         </div>
 
-        <select
-          className="report-period"
-          value={period}
-          onChange={(e) => setPeriod(e.target.value)}
-        >
-          <option value="daily">Daily Report</option>
-          <option value="weekly">Weekly Report</option>
-          <option value="monthly">Monthly Report</option>
-        </select>
+        <div className="report-controls">
+          <select
+            className="report-period"
+            aria-label="Report type"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+          >
+            <option value="daily">Daily Report</option>
+            <option value="weekly">Weekly Report</option>
+            <option value="monthly">Monthly Report</option>
+          </select>
+
+          <button
+            type="button"
+            className="report-action-btn"
+            onClick={handleExportCSV}
+            disabled={loading || reports.length === 0}
+          >
+            <Download size={16} />
+            Export Excel (CSV)
+          </button>
+
+          <button
+            type="button"
+            className="report-action-btn report-print-btn"
+            onClick={handlePrintPDF}
+            disabled={loading || reports.length === 0}
+          >
+            <Printer size={16} />
+            Print / PDF
+          </button>
+        </div>
+      </div>
+
+      {/* Date Range Filter */}
+      <div className="report-filter-bar">
+        <div className="report-date-group">
+          <label htmlFor="report-start-date">Start Date</label>
+          <input
+            id="report-start-date"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+        </div>
+
+        <div className="report-date-group">
+          <label htmlFor="report-end-date">End Date</label>
+          <input
+            id="report-end-date"
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+        </div>
+
+        {(startDate || endDate) && (
+          <button
+            type="button"
+            className="food-cancel-btn report-clear-btn"
+            onClick={() => {
+              setStartDate("");
+              setEndDate("");
+              setDateError("");
+            }}
+          >
+            <X size={15} />
+            Clear Dates
+          </button>
+        )}
+
+        {dateError && (
+          <span className="field-error" role="alert">
+            {dateError}
+          </span>
+        )}
       </div>
 
       {loading ? (
         <p>Loading reports...</p>
       ) : error ? (
-        <p>{error}</p>
+        <ErrorRetryBanner
+          title="Reports Error"
+          message={error}
+          onRetry={loadReports}
+        />
       ) : (
         <>
           <div className="reports-summary">
@@ -102,9 +235,9 @@ function Reports() {
                 </thead>
 
                 <tbody>
-                  {reports.length > 0 ? (
-                    reports.map((item, index) => (
-                      <tr key={index}>
+                  {paginatedReports.length > 0 ? (
+                    paginatedReports.map((item, index) => (
+                      <tr key={item.report_period || index}>
                         <td>{item.report_period}</td>
                         <td>
                           ₹{Number(item.total_sales).toLocaleString("en-IN")}
@@ -117,13 +250,21 @@ function Reports() {
                   ) : (
                     <tr>
                       <td colSpan="3" className="no-data">
-                        No report records found.
+                        No data available.
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
             </div>
+
+            <Pagination
+              totalItems={reports.length}
+              currentPage={safePage}
+              rowsPerPage={rowsPerPage}
+              onPageChange={setCurrentPage}
+              onRowsPerPageChange={setRowsPerPage}
+            />
           </div>
         </>
       )}

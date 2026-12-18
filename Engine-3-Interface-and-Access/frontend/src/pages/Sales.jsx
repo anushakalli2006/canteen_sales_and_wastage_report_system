@@ -1,8 +1,15 @@
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Plus, Search } from "lucide-react";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
+import {
+  API_BASE,
+  authFetch,
+  formatDateDDMMYYYY,
+  validatePriceValue,
+  validateWholeQuantity
+} from "../utils/api";
+import Pagination from "../components/Pagination";
+import { Toast, ErrorRetryBanner } from "../components/Toast";
 
 const FOOD_API = `${API_BASE}/api/food`;
 const SALES_API = `${API_BASE}/api/sales`;
@@ -12,55 +19,129 @@ function Sales() {
   const [foodItems, setFoodItems] = useState([]);
   const [foodId, setFoodId] = useState("");
   const [quantity, setQuantity] = useState("");
+  const [sellingPrice, setSellingPrice] = useState("");
   const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [toast, setToast] = useState(null);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+
+  // Load food items
   const fetchFoodItems = async () => {
-    try {
-      const response = await fetch(FOOD_API);
-      if (!response.ok) throw new Error("Unable to load food items");
+    const response = await authFetch(FOOD_API);
+    const data = await response.json();
 
-      const data = await response.json();
-      setFoodItems(data);
-
-      if (data.length > 0) {
-        setFoodId(String(data[0].id));
-      }
-    } catch (error) {
-      alert(error.message);
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to load food items");
     }
+
+    const list = Array.isArray(data) ? data : [];
+    setFoodItems(list);
+    setFoodId((current) => {
+      if (!current) return "";
+      return list.some((food) => String(food.item_id) === String(current))
+        ? current
+        : "";
+    });
   };
 
+  // Load sales records
   const fetchSales = async () => {
-    try {
-      const response = await fetch(SALES_API);
-      if (!response.ok) throw new Error("Unable to load sales");
+    const response = await authFetch(SALES_API);
+    const data = await response.json();
 
-      const data = await response.json();
-      setSales(data);
-    } catch (error) {
-      alert(error.message);
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to load sales");
     }
+
+    setSales(Array.isArray(data) ? data : []);
   };
 
-  useEffect(() => {
-    fetchFoodItems();
-    fetchSales();
+  // Load both APIs
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError("");
+
+      await Promise.all([
+        fetchFoodItems(),
+        fetchSales(),
+      ]);
+    } catch (error) {
+      console.error("Sales loading error:", error);
+      setLoadError(
+        error.message === "Failed to fetch"
+          ? "Unable to connect to the backend server. Please check if the server is running."
+          : error.message
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  // Selected food item
   const selectedFood = foodItems.find(
-    (food) => String(food.id) === String(foodId)
+    (food) => String(food.item_id) === String(foodId)
   );
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleFoodChange = (e) => {
+    const nextId = e.target.value;
+    setFoodId(nextId);
 
-    if (!foodId || !quantity || Number(quantity) <= 0) {
-      alert("Please enter valid sales details.");
-      return;
+    const match = foodItems.find((food) => String(food.item_id) === String(nextId));
+    setSellingPrice(match ? Number(match.price).toFixed(2) : "");
+
+    setFieldErrors((prev) => ({
+      ...prev,
+      foodId: "",
+      sellingPrice: "",
+      quantity: ""
+    }));
+  };
+
+  const validateSaleForm = () => {
+    const errors = {};
+
+    if (!foodId) {
+      errors.foodId = "Please select a food item";
     }
 
+    const qtyErr = validateWholeQuantity(quantity, {
+      min: 1,
+      label: "Quantity sold"
+    });
+    if (qtyErr) {
+      errors.quantity = qtyErr;
+    } else if (selectedFood && Number(quantity) > Number(selectedFood.quantity)) {
+      errors.quantity = `Insufficient stock! Only ${selectedFood.quantity} ${selectedFood.item_name} available.`;
+    }
+
+    const priceErr = validatePriceValue(sellingPrice);
+    if (priceErr) {
+      errors.sellingPrice = priceErr;
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  // Record new sale
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!validateSaleForm() || saving) return;
+
     try {
-      const response = await fetch(SALES_API, {
+      setSaving(true);
+
+      const response = await authFetch(SALES_API, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -68,43 +149,79 @@ function Sales() {
         body: JSON.stringify({
           food_id: Number(foodId),
           quantity: Number(quantity),
+          selling_price: Number(Number(sellingPrice).toFixed(2)),
         }),
       });
 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || "Unable to record sale");
+        if (result.available_quantity !== undefined) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            quantity: result.message
+          }));
+          return;
+        }
+        throw new Error(
+          result.message || result.error || "Unable to record sale"
+        );
       }
 
-      alert(
-        `Sale recorded successfully! Total: ₹${result.total_amount}`
-      );
+      setToast({
+        type: "success",
+        message: `Sale recorded successfully! Total Amount: ₹${Number(
+          result.total_amount
+        ).toFixed(2)}`
+      });
 
+      setFoodId("");
       setQuantity("");
-      await fetchSales();
-      await fetchFoodItems();
+      setSellingPrice("");
+      setFieldErrors({});
+      setCurrentPage(1);
+      await loadData();
     } catch (error) {
-      alert(error.message);
+      console.error("Sale error:", error);
+      setToast({ type: "error", message: error.message });
+    } finally {
+      setSaving(false);
     }
   };
 
-  const filteredSales = sales.filter((sale) =>
-    sale.food_name.toLowerCase().includes(search.toLowerCase())
+  // Search sales records
+  const filteredSales = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return sales;
+    return sales.filter((sale) =>
+      (sale.food_name || "").toLowerCase().includes(query)
+    );
+  }, [sales, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredSales.length / rowsPerPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedSales = filteredSales.slice(
+    (safePage - 1) * rowsPerPage,
+    safePage * rowsPerPage
   );
 
+  // Calculate total sales amount
   const totalSales = sales.reduce(
-    (total, sale) => total + Number(sale.total_amount),
+    (total, sale) => total + Number(sale.total_amount || 0),
     0
   );
 
+  // Calculate total quantity sold
   const totalQuantity = sales.reduce(
-    (total, sale) => total + Number(sale.quantity),
+    (total, sale) => total + Number(sale.quantity || 0),
     0
   );
 
   return (
     <div className="sales-page">
+      <Toast toast={toast} onClose={() => setToast(null)} />
+
+      {/* Page Heading */}
       <div className="sales-heading">
         <div>
           <h1>Sales Management</h1>
@@ -112,10 +229,24 @@ function Sales() {
         </div>
       </div>
 
+      {loadError && (
+        <ErrorRetryBanner
+          title="Sales Error"
+          message={loadError}
+          onRetry={loadData}
+        />
+      )}
+
+      {/* Sales Summary */}
       <div className="sales-summary">
         <div className="sales-summary-card">
           <p>Total Sales Amount</p>
-          <h2>₹{totalSales.toLocaleString("en-IN")}</h2>
+          <h2>
+            ₹{totalSales.toLocaleString("en-IN", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
+          </h2>
         </div>
 
         <div className="sales-summary-card">
@@ -129,55 +260,103 @@ function Sales() {
         </div>
       </div>
 
+      {/* Record New Sale */}
       <div className="sales-form-card">
         <h3>Record New Sale</h3>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <div className="sales-form-grid">
             <div className="form-group">
-              <label>Select Food Item</label>
+              <label htmlFor="sale-food-item">
+                Select Food Item <span className="required-star">*</span>
+              </label>
+
               <select
+                id="sale-food-item"
                 value={foodId}
-                onChange={(e) => setFoodId(e.target.value)}
-                required
+                onChange={handleFoodChange}
+                className={fieldErrors.foodId ? "input-error" : ""}
               >
-                {foodItems.length === 0 && (
-                  <option value="">No food items available</option>
-                )}
+                <option value="">Select food item</option>
 
                 {foodItems.map((food) => (
-                  <option key={food.id} value={food.id}>
-                    {food.name} (Stock: {food.available_quantity})
+                  <option
+                    key={food.item_id}
+                    value={food.item_id}
+                  >
+                    {food.item_name} (Stock: {food.quantity})
                   </option>
                 ))}
               </select>
+
+              {fieldErrors.foodId && (
+                <span className="field-error" role="alert">
+                  {fieldErrors.foodId}
+                </span>
+              )}
             </div>
 
             <div className="form-group">
-              <label>Quantity Sold</label>
+              <label htmlFor="sale-quantity">
+                Quantity Sold <span className="required-star">*</span>
+              </label>
+
               <input
+                id="sale-quantity"
                 type="number"
                 min="1"
-                max={selectedFood?.available_quantity}
+                step="1"
                 placeholder="Enter quantity"
                 value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                required
+                onChange={(e) => {
+                  setQuantity(e.target.value);
+                  if (fieldErrors.quantity) {
+                    setFieldErrors((prev) => ({ ...prev, quantity: "" }));
+                  }
+                }}
+                className={fieldErrors.quantity ? "input-error" : ""}
               />
+
+              {fieldErrors.quantity && (
+                <span className="field-error" role="alert">
+                  {fieldErrors.quantity}
+                </span>
+              )}
             </div>
 
             <div className="form-group">
-              <label>Selling Price Per Item (₹)</label>
+              <label htmlFor="sale-price">
+                Selling Price Per Item (₹) <span className="required-star">*</span>
+              </label>
+
               <input
-                type="text"
-                value={selectedFood ? `₹${selectedFood.price}` : ""}
-                readOnly
+                id="sale-price"
+                type="number"
+                min="0.01"
+                step="0.01"
+                placeholder="Select food item to fill price"
+                value={sellingPrice}
+                onChange={(e) => {
+                  setSellingPrice(e.target.value);
+                  if (fieldErrors.sellingPrice) {
+                    setFieldErrors((prev) => ({ ...prev, sellingPrice: "" }));
+                  }
+                }}
+                className={fieldErrors.sellingPrice ? "input-error" : ""}
               />
+
+              {fieldErrors.sellingPrice && (
+                <span className="field-error" role="alert">
+                  {fieldErrors.sellingPrice}
+                </span>
+              )}
             </div>
 
             <div className="form-group">
-              <label>Sale Date</label>
+              <label htmlFor="sale-date">Sale Date</label>
+
               <input
+                id="sale-date"
                 type="text"
                 value="Automatically recorded"
                 readOnly
@@ -188,25 +367,31 @@ function Sales() {
           <button
             type="submit"
             className="record-sale-btn"
-            disabled={!foodItems.length}
+            disabled={!foodItems.length || saving}
           >
             <Plus size={18} />
-            Record Sale
+            {saving ? "Recording..." : "Record Sale"}
           </button>
         </form>
       </div>
 
+      {/* Sales Records */}
       <div className="sales-table-card">
         <div className="sales-table-heading">
           <h3>Sales Records</h3>
 
           <div className="search-box">
             <Search size={18} />
+
             <input
               type="text"
               placeholder="Search food item..."
+              aria-label="Search sales records"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
             />
           </div>
         </div>
@@ -225,24 +410,30 @@ function Sales() {
             </thead>
 
             <tbody>
-              {filteredSales.length > 0 ? (
-                filteredSales.map((sale, index) => (
+              {loading ? (
+                <tr>
+                  <td colSpan="6" className="no-data">
+                    Loading sales records...
+                  </td>
+                </tr>
+              ) : paginatedSales.length > 0 ? (
+                paginatedSales.map((sale) => (
                   <tr key={sale.id}>
-                    <td>{index + 1}</td>
-                    <td>{sale.food_name}</td>
+                    <td>{sale.id}</td>
+
+                    <td>{sale.food_name || "Unknown item"}</td>
+
                     <td>{sale.quantity}</td>
+
                     <td>
-                      ₹{(
-                        Number(sale.total_amount) /
-                        Number(sale.quantity)
-                      ).toFixed(2)}
+                      ₹{Number(sale.selling_price).toFixed(2)}
                     </td>
+
                     <td>
-                      ₹{Number(sale.total_amount).toLocaleString("en-IN")}
+                      ₹{Number(sale.total_amount).toFixed(2)}
                     </td>
-                    <td>
-                      {new Date(sale.sale_date).toLocaleDateString("en-IN")}
-                    </td>
+
+                    <td>{formatDateDDMMYYYY(sale.sale_date)}</td>
                   </tr>
                 ))
               ) : (
@@ -255,6 +446,14 @@ function Sales() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          totalItems={filteredSales.length}
+          currentPage={safePage}
+          rowsPerPage={rowsPerPage}
+          onPageChange={setCurrentPage}
+          onRowsPerPageChange={setRowsPerPage}
+        />
       </div>
     </div>
   );

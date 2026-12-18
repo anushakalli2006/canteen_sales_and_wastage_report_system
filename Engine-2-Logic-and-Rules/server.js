@@ -10,17 +10,20 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Import Routes
+// Import Routes & Middleware
+const authRoutes = require("./routes/authRoutes");
 const foodRoutes = require("./routes/foodRoutes");
 const salesRoutes = require("./routes/salesRoutes");
 const wastageRoutes = require("./routes/wastageRoutes");
 const reportRoutes = require("./routes/reportRoutes");
+const { requireAuth } = require("./middleware/auth");
 
 // Connect Routes
-app.use("/api/food", foodRoutes);
-app.use("/api/sales", salesRoutes);
-app.use("/api/wastage", wastageRoutes);
-app.use("/api/reports", reportRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/food", requireAuth, foodRoutes);
+app.use("/api/sales", requireAuth, salesRoutes);
+app.use("/api/wastage", requireAuth, wastageRoutes);
+app.use("/api/reports", requireAuth, reportRoutes);
 
 // Home Route
 app.get("/", (req, res) => {

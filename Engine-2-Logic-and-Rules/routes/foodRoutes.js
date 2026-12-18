@@ -7,13 +7,22 @@ const food = require("../controllers/foodController");
 // Add food
 router.post("/", food.addFood);
 
-// View all food
+// View active food items
 router.get("/", food.getFood);
+
+// View all food items, including hidden
+router.get("/all", food.getAllFood);
 
 // Update food
 router.put("/:id", food.updateFood);
 
-// Delete food
+// Hide food
+router.patch("/:id/hide", food.hideFood);
+
+// Unhide food
+router.patch("/:id/unhide", food.unhideFood);
+
+// Permanently delete food (only without history)
 router.delete("/:id", food.deleteFood);
 
 module.exports = router;

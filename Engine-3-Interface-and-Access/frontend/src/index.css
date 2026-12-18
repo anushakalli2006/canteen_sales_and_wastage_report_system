@@ -1,5 +1,7 @@
 
-/* Global Reset */
+/* =================================
+   GLOBAL RESET
+================================= */
 
 * {
   margin: 0;
@@ -14,14 +16,751 @@ body,
   min-height: 100%;
 }
 
+:root {
+  --primary: #F47721;
+  --primary-hover: #DD6417;
+  --sidebar: #FFFDF9;
+  --background: #F8F1E9;
+  --card: #FFFFFF;
+  --text: #29231F;
+  --muted: #81766D;
+  --border: #EFE3D8;
+  --soft-orange: #FFF0E3;
+  --cream: #FAF1E7;
+  --red: #C94D55;
+}
+
 body {
-  font-family: Arial, Helvetica, sans-serif;
-  background: #f4f6f9;
-  color: #1e293b;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  background: var(--background) !important;
+  color: var(--text);
 }
 
 button,
 input,
 select {
   font-family: inherit;
+}
+
+/* =================================
+   MAIN APPLICATION
+================================= */
+
+.app-container,
+.main-content {
+  background: var(--background) !important;
+  color: var(--text);
+}
+
+/* =================================
+   SIDEBAR
+================================= */
+
+.sidebar {
+  background: #29231F !important;
+  color: #FFFFFF !important;
+}
+
+.sidebar-brand {
+  border-bottom-color: rgba(255,255,255,0.15) !important;
+}
+
+.sidebar-brand h2,
+.brand-text h2 {
+  color: #FFFFFF !important;
+}
+
+.brand-text span {
+  color: #D9CFC6 !important;
+}
+
+.brand-icon {
+  background: #49372B !important;
+  border-color: #F5A15E !important;
+  color: #FFD2AA !important;
+}
+
+.sidebar nav a,
+.sidebar a {
+  color: #E8DED5 !important;
+  transition: 0.2s ease;
+}
+
+.sidebar nav a:hover,
+.sidebar a:hover {
+  background: #49372B !important;
+  color: #FFFFFF !important;
+}
+
+.sidebar nav a.active,
+.sidebar a.active {
+  background: #F47721 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(244,119,33,0.22) !important;
+}
+
+.sidebar-footer {
+  color: #D0C2B6 !important;
+  border-top-color: rgba(255,255,255,0.18) !important;
+}
+
+/* =================================
+   NAVBAR
+================================= */
+
+.navbar {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.navbar h3,
+.navbar-title h3 {
+  color: var(--text) !important;
+}
+
+.navbar-title p {
+  color: var(--muted) !important;
+}
+
+.user-info {
+  background: #FFF7EF !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
+.user-avatar {
+  background: var(--soft-orange) !important;
+  color: var(--primary) !important;
+}
+
+/* =================================
+   PAGE BACKGROUND AND HEADINGS
+================================= */
+
+.page-content {
+  background: var(--background) !important;
+}
+
+.dashboard-heading h1,
+.sales-heading h1,
+.wastage-heading h1,
+.reports-heading h1,
+.food-header h2 {
+  color: var(--text) !important;
+}
+
+.dashboard-heading p,
+.sales-heading p,
+.wastage-heading p,
+.reports-heading p,
+.food-header p,
+.chart-description {
+  color: var(--muted) !important;
+}
+
+/* =================================
+   ALL CARDS
+================================= */
+
+.summary-card,
+.chart-card,
+.recent-sales,
+.sales-summary-card,
+.sales-form-card,
+.sales-table-card,
+.wastage-summary-card,
+.wastage-form-card,
+.wastage-table-card,
+.report-card,
+.report-chart-card,
+.report-table-card,
+.food-summary-card,
+.food-form-card,
+.food-table-card {
+  background: #FFFFFF !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 4px 16px rgba(80, 49, 25, 0.045) !important;
+  border-radius: 13px;
+}
+
+/* Card headings */
+
+.chart-card h3,
+.recent-sales h3,
+.sales-form-card h3,
+.sales-table-heading h3,
+.wastage-form-card h3,
+.wastage-table-heading h3,
+.report-chart-card h3,
+.report-table-card h3,
+.food-form-header h3,
+.food-table-header h3 {
+  color: var(--text) !important;
+}
+
+/* =================================
+   DASHBOARD SUMMARY ICONS
+================================= */
+
+.summary-icon.blue,
+.summary-icon.green {
+  background: #FFF0E3 !important;
+  color: #F47721 !important;
+}
+
+.summary-icon.orange {
+  background: #FAF1E7 !important;
+  color: #B77B3F !important;
+}
+
+.summary-icon.red {
+  background: #FBEAEC !important;
+  color: #C94D55 !important;
+}
+
+.summary-card h2,
+.sales-summary-card h2,
+.report-card h2 {
+  color: var(--text) !important;
+}
+
+.food-summary-card h3 {
+  color: var(--primary) !important;
+}
+
+/* =================================
+   TABLES
+================================= */
+
+.recent-sales th,
+.sales-table-card th,
+.wastage-table-card th,
+.report-table-card th,
+.food-table-card th {
+  background: #FFF3E8 !important;
+  color: #665448 !important;
+}
+
+.recent-sales td,
+.sales-table-card td,
+.wastage-table-card td,
+.report-table-card td,
+.food-table-card td {
+  color: var(--text) !important;
+  border-bottom-color: #F1E8DF !important;
+}
+
+/* =================================
+   BUTTONS
+================================= */
+
+.record-sale-btn,
+.food-add-btn,
+.food-save-btn {
+  background: var(--primary) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+}
+
+.record-sale-btn:hover,
+.food-add-btn:hover,
+.food-save-btn:hover {
+  background: var(--primary-hover) !important;
+}
+
+/* =================================
+   WEEKLY / MONTHLY BUTTONS
+================================= */
+
+.period-buttons {
+  background: #FFF0E3 !important;
+}
+
+.period-buttons button {
+  color: #755E4D !important;
+}
+
+.period-buttons button.selected {
+  background: var(--primary) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 7px rgba(244,119,33,0.2) !important;
+}
+
+.period-buttons button:hover:not(.selected) {
+  background: #FBE0CA !important;
+  color: #A84F13 !important;
+}
+
+/* =================================
+   WASTAGE
+================================= */
+
+.wastage-summary-card h2 {
+  color: var(--red) !important;
+}
+
+.record-wastage-btn {
+  background: var(--red) !important;
+  color: #FFFFFF !important;
+}
+
+.record-wastage-btn:hover {
+  background: #A83B45 !important;
+}
+
+/* =================================
+   FORM FIELDS
+================================= */
+
+.wastage-field input,
+.wastage-field select,
+.report-period,
+.food-search,
+.wastage-search-box {
+  border: 1px solid #E8D9CC !important;
+  background: #FFFFFF !important;
+  color: var(--text) !important;
+}
+
+.wastage-field label {
+  color: #665448 !important;
+}
+
+.wastage-field input:focus,
+.wastage-field select:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(244,119,33,0.12) !important;
+}
+
+/* =================================
+   FOOD ITEM STATUS
+================================= */
+
+.food-status.available,
+.food-status-active {
+  background: #FFF0E3 !important;
+  color: #B75B19 !important;
+}
+
+.food-status.unavailable {
+  background: #FBEAEC !important;
+  color: #C94D55 !important;
+}
+
+.food-status-hidden {
+  background: #FAF1E7 !important;
+  color: #92713B !important;
+}
+
+/* =================================
+   FOOD ACTION BUTTONS
+================================= */
+
+.food-edit-btn {
+  background: #FFF0E3 !important;
+  color: #D96B20 !important;
+}
+
+.food-edit-btn:hover {
+  background: #FBE0CA !important;
+}
+
+.food-delete-btn {
+  background: #FBEAEC !important;
+  color: #C94D55 !important;
+}
+
+.food-delete-btn:hover {
+  background: #F5D6D9 !important;
+}
+
+/* =================================
+   CHART COLORS
+================================= */
+
+/* Sales line and area */
+
+.recharts-line-curve {
+  stroke: #F47721 !important;
+}
+
+.recharts-area {
+  fill: #FFE5D0 !important;
+  stroke: #F47721 !important;
+}
+
+.recharts-line path {
+  stroke: #F47721 !important;
+}
+
+.recharts-dot {
+  fill: #F47721 !important;
+  stroke: #FFFFFF !important;
+}
+
+/* Chart bars */
+
+.recharts-bar-rectangle path {
+  fill: #F47721 !important;
+}
+
+/* Wastage chart */
+
+.charts-grid .chart-card:nth-child(2) .recharts-bar-rectangle path {
+  fill: #C94D55 !important;
+}
+
+/* Chart grid lines */
+
+.recharts-cartesian-grid line {
+  stroke: #EFE5DC !important;
+}
+
+/* Chart labels */
+
+.recharts-text {
+  fill: #81766D !important;
+}
+
+/* =================================
+   DATE LABEL
+================================= */
+
+.dashboard-date {
+  background: #FFFFFF !important;
+  border: 1px solid var(--border) !important;
+  color: var(--muted) !important;
+}
+
+/* =================================
+   FOOD IMAGE FOOTER
+================================= */
+
+.food-caption {
+  color: #FFD2AA !important;
+}
+
+/* =================================
+   FOOD TABLE SPACING
+================================= */
+
+.food-table-card .table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.food-table-card .table-container table {
+  width: 100%;
+  min-width: 800px;
+  border-collapse: collapse;
+  table-layout: auto;
+  text-align: left;
+}
+
+.food-table-card .table-container th,
+.food-table-card .table-container td {
+  padding: 14px 20px;
+  white-space: nowrap;
+}
+
+/* =================================
+   RESPONSIVE
+================================= */
+
+@media (max-width: 700px) {
+  .period-buttons {
+    flex-wrap: wrap;
+  }
+
+  .sales-summary,
+  .wastage-summary,
+  .reports-summary,
+  .food-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+
+/* ===== FINAL COLOR CORRECTION ===== */
+
+/* Cream dashboard background */
+html,
+body,
+#root,
+.app-container,
+.main-content,
+.page-content {
+  background: #F8F1E9 !important;
+}
+
+/* White cards */
+.summary-card,
+.chart-card,
+.recent-sales,
+.sales-summary-card,
+.sales-form-card,
+.sales-table-card,
+.wastage-summary-card,
+.wastage-form-card,
+.wastage-table-card,
+.report-card,
+.report-chart-card,
+.report-table-card,
+.food-summary-card,
+.food-form-card,
+.food-table-card {
+  background: #FFFFFF !important;
+}
+
+/* Orange selected navigation */
+.sidebar a.active {
+  background: #F47721 !important;
+  color: #FFFFFF !important;
+}
+
+/* Orange Weekly / Monthly selected button */
+.period-buttons button.selected {
+  background: #F47721 !important;
+  color: #FFFFFF !important;
+}
+
+/* Warm cream button background */
+.period-buttons {
+  background: #FFF0E3 !important;
+}
+
+/* Sales graph - orange line */
+.recharts-line-curve,
+.recharts-area-curve {
+  stroke: #F47721 !important;
+}
+
+/* Sales graph - orange area */
+.recharts-area-area {
+  fill: #FFE5D0 !important;
+  fill-opacity: 0.65 !important;
+}
+
+/* Sales graph dots */
+.recharts-dot {
+  fill: #F47721 !important;
+  stroke: #FFFFFF !important;
+}
+
+/* Sales graph bars */
+.charts-grid .chart-card:first-child .recharts-bar-rectangle path {
+  fill: #F47721 !important;
+}
+
+/* Wastage graph remains red */
+.charts-grid .chart-card:nth-child(2) .recharts-bar-rectangle path {
+  fill: #C94D55 !important;
+}
+
+/* Chart grid */
+.recharts-cartesian-grid line {
+  stroke: #EFE5DC !important;
+}
+
+/* Summary icon backgrounds */
+.summary-icon.blue,
+.summary-icon.green {
+  background: #FFF0E3 !important;
+  color: #F47721 !important;
+}
+
+.summary-icon.orange {
+  background: #FAF1E7 !important;
+  color: #B77B3F !important;
+}
+
+
+/* ===== WARM CANTEEN THEME ===== */
+
+:root {
+  --primary: #F36B21;
+  --primary-hover: #D95712;
+  --sidebar: #FFFDF9;
+  --background: #F5E8DD;
+  --text: #292521;
+  --muted: #858078;
+  --border: #EFE5DC;
+}
+
+/* Main background */
+body,
+.app-container,
+.main-content {
+  background: #F5E8DD !important;
+  color: #292521;
+}
+
+/* Sidebar - light cream */
+.sidebar {
+  background: #FFFDF9 !important;
+  color: #292521 !important;
+  border-right: 1px solid #EFE5DC;
+}
+
+.sidebar-brand {
+  border-bottom-color: #EFE5DC !important;
+}
+
+.brand-text h2 {
+  color: #292521 !important;
+}
+
+.brand-text span {
+  color: #858078 !important;
+}
+
+.sidebar a {
+  color: #625D56 !important;
+}
+
+.sidebar a:hover {
+  background: #FFF0E4 !important;
+  color: #E9651B !important;
+}
+
+.sidebar a.active {
+  background: #FFF0E4 !important;
+  color: #E9651B !important;
+  box-shadow: none !important;
+}
+
+.brand-icon {
+  background: #FFF0E4 !important;
+  border-color: #F5B58E !important;
+  color: #E9651B !important;
+}
+
+.sidebar-footer {
+  color: #858078 !important;
+  border-top-color: #EFE5DC !important;
+}
+
+/* Main content */
+.page-content {
+  background: transparent !important;
+}
+
+/* Navbar */
+.navbar {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #EFE5DC !important;
+}
+
+.navbar h3,
+.navbar-title h3 {
+  color: #292521 !important;
+}
+
+/* Cards */
+.summary-card,
+.chart-card,
+.recent-sales,
+.sales-summary-card,
+.sales-form-card,
+.sales-table-card,
+.wastage-summary-card,
+.wastage-form-card,
+.wastage-table-card,
+.report-card,
+.report-chart-card,
+.report-table-card,
+.food-summary-card,
+.food-form-card,
+.food-table-card {
+  background: #FFFFFF !important;
+  border: 1px solid #F0E7DF !important;
+  border-radius: 13px;
+}
+
+/* Main headings */
+.dashboard-heading h1,
+.sales-heading h1,
+.wastage-heading h1,
+.reports-heading h1,
+.food-header h2,
+.chart-card h3,
+.recent-sales h3 {
+  color: #292521 !important;
+}
+
+/* Orange buttons */
+.record-sale-btn,
+.food-add-btn,
+.food-save-btn {
+  background: #F36B21 !important;
+  color: white !important;
+}
+
+.record-sale-btn:hover,
+.food-add-btn:hover,
+.food-save-btn:hover {
+  background: #D95712 !important;
+}
+
+/* Weekly / Monthly buttons */
+.period-buttons {
+  background: #F7EEE7 !important;
+}
+
+.period-buttons button.selected {
+  background: #F36B21 !important;
+  color: white !important;
+}
+
+.period-buttons button:hover:not(.selected) {
+  background: #FCE0CD !important;
+  color: #C65316 !important;
+}
+
+/* Sales chart */
+.charts-grid .chart-card:first-child .recharts-line-curve {
+  stroke: #F36B21 !important;
+}
+
+.charts-grid .chart-card:first-child .recharts-area {
+  stroke: #F36B21 !important;
+  fill: #FCE5D5 !important;
+}
+
+.charts-grid .chart-card:first-child .recharts-bar-rectangle path {
+  fill: #F36B21 !important;
+}
+
+/* Wastage chart */
+.charts-grid .chart-card:nth-child(2) .recharts-bar-rectangle path {
+  fill: #CB535B !important;
+}
+
+/* Tables */
+.recent-sales th,
+.sales-table-card th,
+.wastage-table-card th,
+.report-table-card th,
+.food-table-card th {
+  background: #FFF5ED !important;
+  color: #62564D !important;
+}
+
+.recent-sales td,
+.sales-table-card td,
+.wastage-table-card td,
+.report-table-card td,
+.food-table-card td {
+  color: #292521 !important;
+}
+
+/* Wastage */
+.record-wastage-btn {
+  background: #CB535B !important;
+  color: white !important;
+}
+
+.record-wastage-btn:hover {
+  background: #AD3F48 !important;
 }

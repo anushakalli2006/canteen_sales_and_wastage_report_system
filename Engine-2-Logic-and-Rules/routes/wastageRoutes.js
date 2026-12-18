@@ -9,4 +9,7 @@ router.post("/", wastage.addWastage);
 // View All Wastage
 router.get("/", wastage.getWastage);
 
+// Delete Wastage
+router.delete("/:id", wastage.deleteWastage);
+
 module.exports = router;
